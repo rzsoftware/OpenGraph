@@ -1,11 +1,33 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public struct OpenGraph {
     
     public let source: [OpenGraphMetadata: String]
     
+    /// A session configuration with no cookie jar, URL cache, or credential store,
+    /// so a preview never sends, receives, or replays state shared with the rest of the app.
+    /// Start from this value when customizing the configuration passed to `fetch`.
+    public static var isolatedSessionConfiguration: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.urlCache = nil
+        configuration.urlCredentialStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return configuration
+    }
+    
+    /// Fetches `url` and parses its Open Graph metadata.
+    ///
+    /// The URL is usually chosen by someone else, so do not point this at a URL that should
+    /// receive the app's session. The default configuration uses no shared cookie, cache, or
+    /// credential storage; a configuration you pass is used as given, including any stores it references.
     @discardableResult
-    public static func fetch(url: URL, headers: [String: String]? = nil, configuration: URLSessionConfiguration = .default, completion: @escaping (Result<OpenGraph, Error>) -> Void) -> URLSessionDataTask {
+    public static func fetch(url: URL, headers: [String: String]? = nil, configuration: URLSessionConfiguration = isolatedSessionConfiguration, completion: @escaping (Result<OpenGraph, Error>) -> Void) -> URLSessionDataTask {
         var mutableURLRequest = URLRequest(url: url)
         headers?.compactMapValues { $0 }.forEach {
             mutableURLRequest.setValue($1, forHTTPHeaderField: $0)
